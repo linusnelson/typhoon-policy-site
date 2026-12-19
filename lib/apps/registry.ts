@@ -21,6 +21,7 @@ export interface AppDef {
 export const PRICE_COMPARATOR_SLUG = "price-comparator";
 export const BEL_RFX_SLUG = "bel-rfx";
 export const BILL_FORGE_SLUG = "bill-forge";
+export const COMPONENT_SEARCH_SLUG = "component-search";
 
 export const APPS: AppDef[] = [
   {
@@ -40,6 +41,12 @@ export const APPS: AppDef[] = [
     name: "BillForge",
     description:
       "Supplier invoice PDFs and Bills of Entry into Zoho Books import files — purchase orders, bills, sales invoices and their mirror bills.",
+  },
+  {
+    slug: COMPONENT_SEARCH_SLUG,
+    name: "Component Search",
+    description:
+      "Search distributor sites live for a part number or a whole part list: stock, price breaks and the cheapest exact match per part.",
   },
 ];
 

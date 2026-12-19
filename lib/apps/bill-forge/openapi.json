@@ -1960,6 +1960,171 @@
         }
       }
     },
+    "/api/component-search/sites": {
+      "get": {
+        "summary": "Sites",
+        "operationId": "sites_api_component_search_sites_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SearchSite"
+                  },
+                  "type": "array",
+                  "title": "Response Sites Api Component Search Sites Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/component-search/search": {
+      "get": {
+        "summary": "Search",
+        "operationId": "search_api_component_search_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SearchSiteResult"
+                  },
+                  "title": "Response Search Api Component Search Search Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/component-search/search/stream": {
+      "get": {
+        "summary": "Search Stream",
+        "description": "Server-sent events: one `result` event per site (a SearchSiteResult), then `done`.\n\nRead with fetch, not EventSource: the bearer token has to ride along.",
+        "operationId": "search_stream_api_component_search_search_stream_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/component-search/bom": {
+      "post": {
+        "summary": "Bom",
+        "description": "Cached parts at once, the rest queued; repeat with `pending` until it is empty.",
+        "operationId": "bom_api_component_search_bom_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BomBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchBom"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/component-search/health": {
+      "get": {
+        "summary": "Health",
+        "description": "The outcome of the most recent scheduled health check, per site.",
+        "operationId": "health_api_component_search_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SearchSiteHealth"
+                  },
+                  "type": "array",
+                  "title": "Response Health Api Component Search Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -2172,6 +2337,24 @@
           "file"
         ],
         "title": "Body_upload_item_master_api_item_master_post"
+      },
+      "BomBody": {
+        "properties": {
+          "mpns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Mpns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mpns"
+        ],
+        "title": "BomBody"
       },
       "BulkStageChange": {
         "properties": {
@@ -4941,6 +5124,335 @@
         ],
         "title": "RuleResult",
         "description": "A pipeline `RuleResult` after `model_dump(mode=\"json\")`."
+      },
+      "SearchBom": {
+        "properties": {
+          "results": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/SearchSiteResult"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Results"
+          },
+          "pending": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results",
+          "pending"
+        ],
+        "title": "SearchBom",
+        "description": "`results`: per normalised part number, the sites that have answered. `pending`:\nthe parts still being fetched \u2014 ask again with just those."
+      },
+      "SearchOffer": {
+        "properties": {
+          "site": {
+            "type": "string",
+            "title": "Site"
+          },
+          "seller": {
+            "type": "string",
+            "title": "Seller"
+          },
+          "mpn": {
+            "type": "string",
+            "title": "Mpn"
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer"
+          },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package"
+          },
+          "stock": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock"
+          },
+          "moq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moq"
+          },
+          "price_breaks": {
+            "items": {
+              "$ref": "#/components/schemas/SearchPriceBreak"
+            },
+            "type": "array",
+            "title": "Price Breaks"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "lead_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Time"
+          },
+          "datasheet_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasheet Url"
+          },
+          "product_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Url"
+          },
+          "exact": {
+            "type": "boolean",
+            "title": "Exact"
+          }
+        },
+        "type": "object",
+        "required": [
+          "site",
+          "seller",
+          "mpn",
+          "manufacturer",
+          "sku",
+          "description",
+          "package",
+          "stock",
+          "moq",
+          "price_breaks",
+          "currency",
+          "lead_time",
+          "datasheet_url",
+          "product_url",
+          "exact"
+        ],
+        "title": "SearchOffer",
+        "description": "One seller's listing for one part. `exact`: the listing's part number equals the\nsearched one (case and spaces ignored)."
+      },
+      "SearchPriceBreak": {
+        "properties": {
+          "qty": {
+            "type": "integer",
+            "title": "Qty"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "qty",
+          "price"
+        ],
+        "title": "SearchPriceBreak"
+      },
+      "SearchSite": {
+        "properties": {
+          "site": {
+            "type": "string",
+            "title": "Site"
+          },
+          "seller": {
+            "type": "string",
+            "title": "Seller"
+          }
+        },
+        "type": "object",
+        "required": [
+          "site",
+          "seller"
+        ],
+        "title": "SearchSite",
+        "description": "One configured site: its adapter name and how it is shown."
+      },
+      "SearchSiteHealth": {
+        "properties": {
+          "site": {
+            "type": "string",
+            "title": "Site"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "checked_at": {
+            "type": "string",
+            "title": "Checked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "site",
+          "ok",
+          "problem",
+          "checked_at"
+        ],
+        "title": "SearchSiteHealth",
+        "description": "The latest scheduled health check of one site. Empty list until the first runs."
+      },
+      "SearchSiteResult": {
+        "properties": {
+          "site": {
+            "type": "string",
+            "title": "Site"
+          },
+          "seller": {
+            "type": "string",
+            "title": "Seller"
+          },
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error",
+              "timeout"
+            ],
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/SearchOffer"
+            },
+            "type": "array",
+            "title": "Offers"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetched At"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached"
+          }
+        },
+        "type": "object",
+        "required": [
+          "site",
+          "seller",
+          "query",
+          "status",
+          "error",
+          "offers",
+          "fetched_at",
+          "cached"
+        ],
+        "title": "SearchSiteResult",
+        "description": "What one site returned for one query. `cached`: served from the cache rather than\nfetched for this search. `fetched_at`: ISO time with offset; null for a timeout."
       },
       "Severity": {
         "type": "string",

@@ -707,6 +707,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/component-search/sites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sites */
+        get: operations["sites_api_component_search_sites_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/component-search/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_api_component_search_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/component-search/search/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Stream
+         * @description Server-sent events: one `result` event per site (a SearchSiteResult), then `done`.
+         *
+         *     Read with fetch, not EventSource: the bearer token has to ride along.
+         */
+        get: operations["search_stream_api_component_search_search_stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/component-search/bom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bom
+         * @description Cached parts at once, the rest queued; repeat with `pending` until it is empty.
+         */
+        post: operations["bom_api_component_search_bom_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/component-search/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Health
+         * @description The outcome of the most recent scheduled health check, per site.
+         */
+        get: operations["health_api_component_search_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -782,6 +878,11 @@ export interface components {
             file: string;
             /** Org Id */
             org_id?: string | null;
+        };
+        /** BomBody */
+        BomBody: {
+            /** Mpns */
+            mpns: string[];
         };
         /** BulkStageChange */
         BulkStageChange: {
@@ -1604,6 +1705,113 @@ export interface components {
             /** Hint */
             hint: string | null;
             resolve?: components["schemas"]["ReaderChoice"] | null;
+        };
+        /**
+         * SearchBom
+         * @description `results`: per normalised part number, the sites that have answered. `pending`:
+         *     the parts still being fetched — ask again with just those.
+         */
+        SearchBom: {
+            /** Results */
+            results: {
+                [key: string]: components["schemas"]["SearchSiteResult"][];
+            };
+            /** Pending */
+            pending: string[];
+        };
+        /**
+         * SearchOffer
+         * @description One seller's listing for one part. `exact`: the listing's part number equals the
+         *     searched one (case and spaces ignored).
+         */
+        SearchOffer: {
+            /** Site */
+            site: string;
+            /** Seller */
+            seller: string;
+            /** Mpn */
+            mpn: string;
+            /** Manufacturer */
+            manufacturer: string | null;
+            /** Sku */
+            sku: string | null;
+            /** Description */
+            description: string | null;
+            /** Package */
+            package: string | null;
+            /** Stock */
+            stock: number | null;
+            /** Moq */
+            moq: number | null;
+            /** Price Breaks */
+            price_breaks: components["schemas"]["SearchPriceBreak"][];
+            /** Currency */
+            currency: string;
+            /** Lead Time */
+            lead_time: string | null;
+            /** Datasheet Url */
+            datasheet_url: string | null;
+            /** Product Url */
+            product_url: string | null;
+            /** Exact */
+            exact: boolean;
+        };
+        /** SearchPriceBreak */
+        SearchPriceBreak: {
+            /** Qty */
+            qty: number;
+            /** Price */
+            price: number;
+        };
+        /**
+         * SearchSite
+         * @description One configured site: its adapter name and how it is shown.
+         */
+        SearchSite: {
+            /** Site */
+            site: string;
+            /** Seller */
+            seller: string;
+        };
+        /**
+         * SearchSiteHealth
+         * @description The latest scheduled health check of one site. Empty list until the first runs.
+         */
+        SearchSiteHealth: {
+            /** Site */
+            site: string;
+            /** Ok */
+            ok: boolean;
+            /** Problem */
+            problem: string | null;
+            /** Checked At */
+            checked_at: string;
+        };
+        /**
+         * SearchSiteResult
+         * @description What one site returned for one query. `cached`: served from the cache rather than
+         *     fetched for this search. `fetched_at`: ISO time with offset; null for a timeout.
+         */
+        SearchSiteResult: {
+            /** Site */
+            site: string;
+            /** Seller */
+            seller: string;
+            /** Query */
+            query: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "error" | "timeout";
+            /** Error */
+            error: string | null;
+            /** Offers */
+            offers: components["schemas"]["SearchOffer"][];
+            /** Fetched At */
+            fetched_at: string | null;
+            /** Cached */
+            cached: boolean;
         };
         /**
          * Severity
@@ -3092,6 +3300,141 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    sites_api_component_search_sites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchSite"][];
+                };
+            };
+        };
+    };
+    search_api_component_search_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchSiteResult"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_stream_api_component_search_search_stream_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bom_api_component_search_bom_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BomBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchBom"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    health_api_component_search_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchSiteHealth"][];
                 };
             };
         };

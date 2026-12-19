@@ -10,20 +10,28 @@ import { VendorAuthError } from "./vendors/types";
 // (service-role only). "Refresh prices" bypasses the read, not the write.
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
-type CacheRow = { vendor: string; status: "ok" | "not_found"; offers: Offer[] };
+export type CacheRow = {
+  vendor: string;
+  status: "ok" | "not_found";
+  offers: Offer[];
+  /** Set on rows read back from the cache. */
+  fetched_at?: string;
+};
 
 function mpnKey(mpn: string): string {
   return mpn.trim().toUpperCase();
 }
 
-async function readCache(
+// Also read by Component Search (lib/apps/component-search/vendors.ts), which shares
+// this cache so a part priced in one app is not paid for again in the other.
+export async function readCache(
   orgId: string,
   mpn: string,
   vendorNames: string[]
 ): Promise<Map<string, CacheRow>> {
   const { data } = await createAdminClient()
     .from("price_comparator_cache")
-    .select("vendor, status, offers")
+    .select("vendor, status, offers, fetched_at")
     .eq("org_id", orgId)
     .eq("mpn_key", mpnKey(mpn))
     .in("vendor", vendorNames)
@@ -32,7 +40,7 @@ async function readCache(
   return new Map(((data as CacheRow[] | null) ?? []).map((r) => [r.vendor, r]));
 }
 
-async function writeCache(orgId: string, mpn: string, rows: CacheRow[]): Promise<void> {
+export async function writeCache(orgId: string, mpn: string, rows: CacheRow[]): Promise<void> {
   if (rows.length === 0) return;
   const fetchedAt = new Date().toISOString();
   await createAdminClient()
